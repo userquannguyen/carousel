@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strip Studio</title>
+<meta name="claude:search" content="A local tool for building Instagram carousel slides from stacked horizontal photo strips, in 3:4 slides with 2, 3 or 4 cinematic strips and thin gutters. Adds magazine-style serif text layers, a crew credit and camera EXIF band, a colour palette pulled from the photos, and a closing credit slide. Exports 1080 x 1440 or 2160 x 2880 JPEGs with optional sharpening, one by one or as a zip. Similar to a collage maker or EXIF frame app for editorial lookbooks; installable as a desktop app.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": []}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&family=Playfair+Display:wght@400;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9e8e6,#121212);--panel:light-dark(#ffffff,#1c1c1c);--ink:light-dark(#151515,#ececec);--mute:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#d6d4d0,#2e2e2e);--stage:light-dark(#d9d7d3,#0a0a0a);--acc:#ff4d2e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:36px;padding:0 12px;border:1px solid var(--line);background:var(--panel);border-radius:8px;cursor:pointer}
+button:hover{border-color:var(--mute)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+input[type=text],select,textarea{width:100%;min-height:36px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+textarea{resize:vertical;min-height:64px;line-height:1.35}
+h1{font:400 34px/1.05 "Instrument Serif",Georgia,serif;margin:0}
+h2{font-size:13px;font-weight:600;margin:0 0 8px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:320px minmax(0,1fr);min-height:100vh}
+aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;max-height:100vh;position:sticky;top:0}
+.head{padding:18px 18px 12px;display:flex;flex-direction:column;gap:4px}
+.head p{margin:0;color:var(--mute);font-size:13px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:0 14px 12px;border-bottom:1px solid var(--line)}
+.tabs button{min-height:38px;padding:0 4px;font-size:14px}
+.pane{padding:16px 18px 28px;display:none;flex-direction:column;gap:22px;overflow:auto;flex:1}
+.pane.show{display:flex}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.seg button{flex:1;min-height:44px;font-weight:600}
+label.sl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:13px}
+label.sl input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px}
+label.ck{display:flex;gap:8px;align-items:center;font-size:14px;min-height:32px}
+label.ck input{width:18px;height:18px;accent-color:var(--acc)}
+.fld{display:grid;gap:3px;font-size:13px;color:var(--mute)}
+.fld>span{font-size:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sw{width:32px;height:32px;min-height:32px;padding:0;border-radius:50%;border:2px solid var(--line)}
+.sw.on{outline:2px solid var(--acc);outline-offset:2px}
+input[type=color]{width:34px;height:34px;padding:0;border:0;background:none;cursor:pointer}
+.hint{font-size:12px;color:var(--mute);line-height:1.45;margin:6px 0 0}
+.selname{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cred{display:grid;grid-template-columns:1fr 1.3fr 36px;gap:6px;margin-bottom:6px}
+.cred button{padding:0;min-height:36px}
+.layers{display:grid;gap:6px}
+.layers button{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:40px}
+.layers button small{color:var(--mute);margin-right:6px}
+.layers button.on small{color:inherit;opacity:.7}
+.grid9{display:grid;grid-template-columns:repeat(3,44px);gap:4px}
+.grid9 button{min-height:36px;padding:0;font-size:12px}
+.pal{display:flex;flex-wrap:wrap;gap:8px}
+.pal button{display:grid;gap:3px;padding:4px;min-height:0;font:11px "Roboto Mono",monospace;justify-items:center;border-radius:8px}
+.pal i{display:block;width:40px;height:40px;border-radius:6px;border:1px solid var(--line)}
+main{display:flex;flex-direction:column;align-items:center;padding:20px 20px 14px;gap:14px;background:var(--stage)}
+.stagebar{width:100%;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+.stagebar b{font-weight:600}
+#wrap{position:relative;flex:1;width:100%;display:grid;place-items:center;min-height:420px}
+#cv{display:block;box-shadow:0 10px 40px rgba(0,0,0,.25);touch-action:none;background:#fff}
+#drop{position:absolute;inset:0;border:2px dashed var(--acc);border-radius:12px;display:none;place-items:center;font-weight:600;color:var(--acc);background:color-mix(in srgb,var(--stage) 70%,transparent);pointer-events:none}
+#wrap.over #drop{display:grid}
+.film{width:100%;display:flex;gap:10px;overflow-x:auto;padding:6px 2px 8px;scroll-snap-type:x mandatory}
+.th{flex:none;scroll-snap-align:start;padding:0;border:2px solid transparent;border-radius:6px;background:none;position:relative;min-height:0}
+.th.on{border-color:var(--acc)}
+.th canvas{display:block;width:66px;height:88px;border-radius:3px}
+.th span{position:absolute;left:4px;bottom:3px;font-size:11px;font-weight:600;color:#fff;text-shadow:0 1px 3px #000}
+.addsl{flex:none;width:70px;height:92px;border-style:dashed;font-size:22px;color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;display:none;z-index:9;max-width:90vw}
+#out{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;flex-direction:column;z-index:8;padding:20px;gap:12px;color:#fff}
+#out .imgs{display:flex;gap:12px;overflow:auto;flex:1}
+#out img{height:100%;max-height:70vh;width:auto}
+#install{display:none}
+@media(max-width:860px){.app{grid-template-columns:1fr}aside{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+<div class="app">
+<aside>
+  <div class="head">
+    <h1>Strip Studio</h1>
+    <p>Stacked photo strips for Instagram carousels.</p>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-t="layout" class="on">Layout</button><button data-t="text">Text</button><button data-t="info">Info</button><button data-t="export">Export</button>
+  </nav>
+
+  <!-- LAYOUT -->
+  <div class="pane show" data-p="layout">
+    <section>
+      <button class="pri" id="addPhotos" style="width:100%;min-height:44px">Add photos…</button>
+      <p class="hint">Fills empty strips in order and adds slides as needed. You can also drop files on the slide.</p>
+    </section>
+    <section id="stripsBox">
+      <h2>Strips on this slide</h2>
+      <div class="row seg" id="seg"><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button></div>
+      <div class="row" style="margin-top:8px"><button id="equal">Equal heights</button><button id="applyAll">Use on all slides</button></div>
+      <p class="hint">Drag a gutter to resize strips. It snaps to 3:2, 16:9, 2:1 and 2.39:1.</p>
+    </section>
+    <section>
+      <h2>Selected strip</h2>
+      <div class="selname" id="selName">Click a strip to select it</div>
+      <label class="sl" style="margin-top:8px">Zoom <span id="zv">100%</span><input type="range" id="zoom" min="100" max="600" value="100"></label>
+      <div class="row" style="margin-top:6px"><button id="fit">Fit</button><button id="replace">Replace</button><button id="remove">Remove</button></div>
+      <div class="row" style="margin-top:6px"><button id="up">Move up</button><button id="down">Move down</button></div>
+      <p class="hint">Drag the photo to reposition it, scroll or pinch to zoom, arrow keys to nudge (Shift for bigger steps), double-click to fit.</p>
+    </section>
+    <section>
+      <h2>Frame, all slides</h2>
+      <label class="sl">Gutter <span id="gv">8 px</span><input type="range" id="gutter" min="0" max="48" value="8"></label>
+      <label class="sl">Outer margin <span id="mv">0 px</span><input type="range" id="margin" min="0" max="96" value="0"></label>
+      <div class="row" style="margin-top:8px" id="sws">
+        <button class="sw" data-c="#ffffff" style="background:#ffffff" aria-label="White"></button>
+        <button class="sw" data-c="#f2efe9" style="background:#f2efe9" aria-label="Paper"></button>
+        <button class="sw" data-c="#1a1a1a" style="background:#1a1a1a" aria-label="Charcoal"></button>
+        <button class="sw" data-c="#000000" style="background:#000000" aria-label="Black"></button>
+        <input type="color" id="custom" value="#ffffff" aria-label="Custom frame colour">
+      </div>
+    </section>
+  </div>
+
+  <!-- TEXT -->
+  <div class="pane" data-p="text">
+    <section>
+      <h2>Add text to this slide</h2>
+      <div class="row" id="presetBtns"></div>
+      <p class="hint">Tokens: {n} slide number, {total} slide count, {title} and {subtitle} from the Info tab. Drag text on the slide to move it.</p>
+    </section>
+    <section>
+      <h2>Text on this slide</h2>
+      <div class="layers" id="layers"></div>
+    </section>
+    <section id="tEdit">
+      <h2>Selected text</h2>
+      <textarea id="tText" aria-label="Text"></textarea>
+      <div class="two" style="margin-top:8px">
+        <label class="fld"><span>Style</span><select id="tPreset"></select></label>
+        <label class="fld"><span>Place on</span><select id="tStrip"></select></label>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
+        <div><div class="fld"><span>Position</span></div><div class="grid9" id="tPos"></div></div>
+        <div style="flex:1;min-width:120px">
+          <label class="sl">Size <span id="tsv">100%</span><input type="range" id="tSize" min="40" max="260" value="100"></label>
+          <div class="row" id="tCols" style="margin-top:4px">
+            <button class="sw" data-c="#ffffff" style="background:#ffffff" aria-label="White text"></button>
+            <button class="sw" data-c="#141414" style="background:#141414" aria-label="Black text"></button>
+            <input type="color" id="tCustom" value="#ffffff" aria-label="Custom text colour">
+          </div>
+          <label class="ck"><input type="checkbox" id="tShadow"> Soft shadow</label>
+        </div>
+      </div>
+      <div class="row" style="margin-top:8px"><button id="tReset">Reset position</button><button id="tDel">Delete text</button></div>
+    </section>
+  </div>
+
+  <!-- INFO -->
+  <div class="pane" data-p="info">
+    <section>
+      <h2>Project</h2>
+      <label class="fld"><span>Title</span><input type="text" id="pTitle" placeholder="e.g. Quiet Season"></label>
+      <label class="fld" style="margin-top:6px"><span>Subtitle</span><input type="text" id="pSub" placeholder="e.g. Lookbook — Winter 2026"></label>
+    </section>
+    <section>
+      <h2>Credits</h2>
+      <div id="creds"></div>
+      <button id="addCred">Add credit</button>
+      <p class="hint">Only credits with a name are shown.</p>
+    </section>
+    <section id="bandBox">
+      <h2>Info band on this slide</h2>
+      <label class="sl">Band height <span id="bv">0 px</span><input type="range" id="band" min="0" max="260" value="0"></label>
+      <div class="two">
+        <label class="ck"><input type="checkbox" id="shTitle"> Title</label>
+        <label class="ck"><input type="checkbox" id="shCredits"> Credits</label>
+        <label class="ck"><input type="checkbox" id="shExif"> EXIF</label>
+        <label class="ck"><input type="checkbox" id="shPalette"> Palette</label>
+        <label class="ck"><input type="checkbox" id="shNum"> Slide number</label>
+      </div>
+      <label class="fld" style="margin-top:6px"><span>EXIF taken from</span><select id="exifFrom"></select></label>
+      <label class="fld" style="margin-top:10px"><span>EXIF on each strip</span>
+        <select id="stripExif"><option value="off">Off</option><option value="bl">Bottom left</option><option value="br">Bottom right</option><option value="tl">Top left</option><option value="tr">Top right</option></select></label>
+      <p class="hint">The band sits under the strips in the frame colour. Text colour follows the frame colour.</p>
+    </section>
+    <section id="exifBox">
+      <h2>EXIF of selected strip</h2>
+      <div class="selname" id="exName">Select a strip with a photo</div>
+      <div class="two" style="margin-top:6px" id="exFields"></div>
+      <p class="hint">Read from JPEG files. Fill in or correct by hand, for example for film scans or HEIC.</p>
+    </section>
+    <section>
+      <h2>Palette</h2>
+      <div class="pal" id="pal"></div>
+      <div class="two" style="margin-top:8px">
+        <label class="sl">Colours <span id="kv">5</span><input type="range" id="palK" min="3" max="8" value="5"></label>
+        <label class="fld"><span>From</span><select id="palScope"><option value="all">All slides</option><option value="slide">This slide</option></select></label>
+      </div>
+      <p class="hint">Click a colour to copy its hex code.</p>
+    </section>
+    <section>
+      <h2>Credit slide</h2>
+      <button id="addCredit" style="width:100%">Add credit slide at the end</button>
+      <p class="hint">Title, credits, cameras and lenses used, and the palette, on a slide of its own.</p>
+    </section>
+  </div>
+
+  <!-- EXPORT -->
+  <div class="pane" data-p="export">
+    <section>
+      <h2>Size</h2>
+      <div class="row seg" id="res"><button data-r="1">1080 × 1440</button><button data-r="2">2160 × 2880</button></div>
+    </section>
+    <section>
+      <label class="sl">Sharpening <span id="shv">25</span><input type="range" id="sharp" min="0" max="100" value="25"></label>
+      <p class="hint">Applied on export only, like Output Sharpening in Lightroom. 20–40 suits most photos; keep it low if your files are already sharpened.</p>
+    </section>
+    <section>
+      <h2>Export</h2>
+      <div class="row"><button id="expOne">This slide (.jpg)</button><button id="expAll" class="pri">All slides (.zip)</button></div>
+      <p class="hint">JPEG 95%, sRGB. Photos stay on this computer.</p>
+    </section>
+    <section id="install">
+      <h2>Desktop app</h2>
+      <button id="installBtn" style="width:100%">Install as app</button>
+      <p class="hint">Opens Strip Studio in its own window with a Dock icon.</p>
+    </section>
+  </div>
+</aside>
+
+<main>
+  <div class="stagebar">
+    <div>Slide <b id="sn">1</b> of <b id="st">1</b></div>
+    <div class="row">
+      <button id="prev" aria-label="Previous slide">←</button>
+      <button id="next" aria-label="Next slide">→</button>
+      <button id="mvL">Move left</button>
+      <button id="mvR">Move right</button>
+      <button id="dup">Duplicate</button>
+      <button id="del">Delete slide</button>
+    </div>
+  </div>
+  <div id="wrap"><canvas id="cv"></canvas><div id="drop">Drop photos</div></div>
+  <div class="film" id="film"></div>
+</main>
+</div>
+
+<input type="file" id="fileMulti" accept="image/*,.heic,.heif" multiple hidden>
+<input type="file" id="fileOne" accept="image/*,.heic,.heif" hidden>
+<div id="toast"></div>
+<div id="out"><div class="row" style="justify-content:space-between"><span>Saving isn't available in this view. Right-click (or long-press) each image and save it.</span><button id="outClose" style="color:#000">Close</button></div><div class="imgs" id="outImgs"></div></div>
+
+<script>
+{
+// ================= constants & state =================
+const W=1080,H=1440,SNAP=[1.5,16/9,2,2.39];
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+const FONTS={serif:'"Playfair Display",Georgia,serif',garamond:'"Cormorant Garamond",Georgia,serif',mono:'"Roboto Mono",ui-monospace,monospace'};
+const PRESETS={
+  masthead:{label:'Masthead',fam:'serif',wt:400,it:false,size:110,pos:'tl',text:'{title}',strip:0,shadow:false,vert:false},
+  subtitle:{label:'Film subtitle',fam:'garamond',wt:400,it:true,size:44,pos:'bc',text:'A quiet season',strip:'last',shadow:true,vert:false},
+  vertical:{label:'Vertical edge',fam:'garamond',wt:500,it:false,size:34,pos:'ml',text:'{subtitle}',strip:-1,shadow:true,vert:true},
+  number:{label:'Slide number',fam:'garamond',wt:500,it:false,size:36,pos:'tr',text:'{n} / {total}',strip:0,shadow:true,vert:false},
+  caption:{label:'Mono caption',fam:'mono',wt:400,it:false,size:22,pos:'bl',text:'Look {n}',strip:'last',shadow:true,vert:false}
+};
+const POS=['tl','tc','tr','ml','mc','mr','bl','bc','br'];
+const POSLBL={tl:'↖',tc:'↑',tr:'↗',ml:'←',mc:'•',mr:'→',bl:'↙',bc:'↓',br:'↘'};
+const EXF=[['camera','Camera'],['lens','Lens'],['focal','Focal length'],['aperture','Aperture'],['shutter','Shutter'],['iso','ISO'],['film','Film stock']];
+const S={gutter:8,margin:0,color:'#ffffff',res:1,sharp:25,title:'',subtitle:'',palK:5,palScope:'all',
+  credits:[{role:'Model',name:''},{role:'Stylist',name:''},{role:'Makeup',name:''},{role:'Wardrobe',name:''},{role:'Photographer',name:''}]};
+let uid=1;
+const newSlide=n=>({kind:'strips',n,h:Array(n).fill(1/n),cells:[null,null,null,null],texts:[],band:0,
+  show:{title:false,credits:true,exif:true,palette:false,num:false},exifFrom:0,stripExif:'off'});
+const newCredit=()=>({kind:'credit',n:0,h:[],cells:[null,null,null,null],texts:[]});
+let slides=[newSlide(3)],cur=0,sel=null,selText=null,target=null,dl=null,hover=-1,dragDiv=null,tab='layout',liveBoxes=[];
+
+const hot=self.claude?.hot;
+hot?.snapshot?.(()=>JSON.parse(JSON.stringify(S)));
+const boot=d=>{if(d&&typeof d.gutter==='number')Object.assign(S,d)};
+hot?.ready?hot.ready(d=>{boot(d);refresh()}):boot(hot?.data);
+
+self.claude?.use?.('downloads').then(x=>dl=x).catch(()=>{});
+
+const slide=()=>slides[cur];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lum=hex=>{const n=parseInt(hex.slice(1),16);return (0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))/255};
+const inkOn=bg=>lum(bg)>0.55?'#141414':'#f4f2ee';
+function swatch(x,c,px,py,sz){x.fillStyle=c;x.fillRect(px,py,sz,sz);if(Math.abs(lum(c)-lum(S.color))<0.1){x.strokeStyle=muteOn(S.color);x.lineWidth=Math.max(1,sz*0.03);x.strokeRect(px,py,sz,sz)}}
+const muteOn=bg=>lum(bg)>0.55?'rgba(20,20,20,.55)':'rgba(244,242,238,.62)';
+
+// ================= fonts =================
+const FONT_SPECS=[`400 40px ${FONTS.serif}`,`400 40px ${FONTS.garamond}`,`500 40px ${FONTS.garamond}`,`italic 400 40px ${FONTS.garamond}`,`400 40px ${FONTS.mono}`,`500 40px ${FONTS.mono}`];
+const SAMPLE='AaĂăÂâĐđÊêÔôƠơƯư ếềểễệ —·0123456789';
+function fontsFor(text=''){
+  const all=Promise.all(FONT_SPECS.map(f=>document.fonts.load(f,SAMPLE+text))).catch(()=>{});
+  return Promise.race([all,new Promise(r=>setTimeout(r,3000))]);
+}
+
+// ================= geometry =================
+const availOf=s=>H-2*S.margin-S.gutter*(s.n-1)-(s.band>0?s.band+S.gutter:0);
+function rects(s){
+  if(s.kind!=='strips')return [];
+  const m=S.margin,g=S.gutter,avail=availOf(s);let y=m;
+  return s.h.slice(0,s.n).map(f=>{const r={x:m,y,w:W-2*m,h:avail*f};y+=r.h+g;return r});
+}
+const bandRect=s=>({x:S.margin,y:H-S.margin-s.band,w:W-2*S.margin,h:s.band});
+function place(c,r){
+  const iw=c.img.naturalWidth,ih=c.img.naturalHeight;
+  const s=Math.max(r.w/iw,r.h/ih)*c.z,sw=r.w/s,sh=r.h/s;
+  c.cx=Math.min(Math.max(c.cx,sw/2),iw-sw/2);
+  c.cy=Math.min(Math.max(c.cy,sh/2),ih-sh/2);
+  return {s,sx:c.cx-sw/2,sy:c.cy-sh/2,sw,sh};
+}
+
+// ================= EXIF =================
+function parseExif(buf){
+  const v=new DataView(buf);if(v.byteLength<4||v.getUint16(0)!==0xFFD8)return null;
+  let o=2;
+  while(o+4<v.byteLength){
+    if(v.getUint8(o)!==0xFF)return null;
+    const mk=v.getUint8(o+1),len=v.getUint16(o+2);
+    if(mk===0xE1&&o+10<v.byteLength&&v.getUint32(o+4)===0x45786966)return tiff(v,o+10);
+    if(mk===0xDA)break;
+    o+=2+len;
+  }
+  return null;
+}
+function tiff(v,t){
+  const le=v.getUint16(t)===0x4949,u16=p=>v.getUint16(p,le),u32=p=>v.getUint32(p,le),out={};
+  const SZ={1:1,2:1,3:2,4:4,5:8,7:1,9:4,10:8,12:8};
+  const read=(ifd,tags)=>{
+    if(!ifd||t+ifd+2>v.byteLength)return;
+    const n=u16(t+ifd);
+    for(let i=0;i<n;i++){
+      const e=t+ifd+2+i*12;if(e+12>v.byteLength)break;
+      const tag=u16(e),type=u16(e+2),cnt=u32(e+4),name=tags[tag];if(!name)continue;
+      const sz=(SZ[type]||1)*cnt,p=sz>4?t+u32(e+8):e+8;
+      if(p+Math.min(sz,8)>v.byteLength)continue;
+      let val;
+      if(type===2){let s='';for(let j=0;j<cnt&&p+j<v.byteLength;j++){const c=v.getUint8(p+j);if(!c)break;s+=String.fromCharCode(c)}val=s.trim()}
+      else if(type===3)val=u16(p);
+      else if(type===4)val=u32(p);
+      else if(type===5)val=u32(p)/(u32(p+4)||1);
+      else if(type===10)val=v.getInt32(p,le)/(v.getInt32(p+4,le)||1);
+      else if(type===12)val=v.getFloat64(p,le);
+      else val=v.getUint8(p);
+      out[name]=val;
+    }
+  };
+  read(u32(t+4),{0x010F:'make',0x0110:'model',0x8769:'exifPtr'});
+  if(out.exifPtr)read(out.exifPtr,{0x829A:'exposure',0x829D:'fnumber',0x8827:'iso',0x920A:'focal',0xA434:'lens'});
+  return out;
+}
+const ROMAN={2:'II',3:'III',4:'IV',5:'V',6:'VI'};
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1).toLowerCase();
+function fmtExif(r){
+  const x={camera:'',lens:'',focal:'',aperture:'',shutter:'',iso:'',film:''};
+  if(!r)return x;
+  let make=(r.make||'').trim();
+  const mk=/^(SONY|NIKON|CANON|FUJIFILM|LEICA|PANASONIC|OLYMPUS|OM DIGITAL|RICOH|HASSELBLAD|PENTAX|APPLE|GOOGLE|SAMSUNG|SIGMA|DJI)/i.exec(make);
+  if(mk){const u=mk[1].toUpperCase();make={FUJIFILM:'Fujifilm','OM DIGITAL':'OM System',DJI:'DJI'}[u]||cap(u)}
+  let model=(r.model||'').trim();
+  if(make&&model.toLowerCase().startsWith(make.toLowerCase()))model=model.slice(make.length).trim();
+  const so=/^ILCE-(\d+)([RSC]{0,2})(?:M(\d))?$/.exec(model);
+  if(make==='Sony'&&so)model='α'+so[1]+so[2]+(so[3]?' '+(ROMAN[so[3]]||so[3]):'');
+  x.camera=[make,model].filter(Boolean).join(' ');
+  x.lens=(r.lens||'').trim();
+  if(r.focal)x.focal=Math.round(r.focal)+'mm';
+  if(r.fnumber)x.aperture='f/'+(+r.fnumber.toFixed(1));
+  const e=r.exposure;if(e)x.shutter=e>=1?(+e.toFixed(1))+'s':'1/'+Math.round(1/e)+'s';
+  if(r.iso)x.iso='ISO '+r.iso;
+  return x;
+}
+const exifLines=x=>{if(!x)return [];const a=[x.camera,x.lens].filter(Boolean).join(' · '),b=[x.focal,x.aperture,x.shutter,x.iso,x.film].filter(Boolean).join(' · ');return [a,b].filter(Boolean)};
+
+// ================= palette =================
+function samplePixels(img){
+  const c=document.createElement('canvas');c.width=40;c.height=40;
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,40,40);
+  const d=x.getImageData(0,0,40,40).data,out=[];
+  for(let i=0;i<d.length;i+=16)out.push([d[i],d[i+1],d[i+2]]);
+  return out;
+}
+const dist=(p,q)=>(p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2;
+function kmeans(px,k){
+  if(!px.length)return [];
+  const m=[0,1,2].map(j=>px.reduce((a,p)=>a+p[j],0)/px.length);
+  const c=[px.reduce((b,p)=>dist(p,m)<dist(b,m)?p:b,px[0]).slice()];
+  while(c.length<k){let best=null,bd=0;for(const p of px){let d=Infinity;for(const q of c)d=Math.min(d,dist(p,q));if(d>bd){bd=d;best=p}}if(!best)break;c.push(best.slice())}
+  let cnt=[];
+  for(let it=0;it<12;it++){
+    const sum=c.map(()=>[0,0,0,0]);
+    for(const p of px){let bi=0,d=Infinity;for(let i=0;i<c.length;i++){const e=dist(p,c[i]);if(e<d){d=e;bi=i}}const s=sum[bi];s[0]+=p[0];s[1]+=p[1];s[2]+=p[2];s[3]++}
+    sum.forEach((s,i)=>{if(s[3])c[i]=[s[0]/s[3],s[1]/s[3],s[2]/s[3]]});cnt=sum.map(s=>s[3]);
+  }
+  return c.map((q,i)=>({q,n:cnt[i]})).filter(o=>o.n).sort((a,b)=>b.n-a.n)
+    .map(o=>'#'+o.q.map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''));
+}
+const palMemo=new Map();
+function palette(scopeSlide){
+  const list=(scopeSlide?[scopeSlide]:slides).filter(s=>s.kind==='strips').flatMap(s=>s.cells.slice(0,s.n).filter(Boolean));
+  const key=list.map(c=>c.id).join(',')+'|'+S.palK;
+  if(!palMemo.has(key)){if(palMemo.size>40)palMemo.clear();palMemo.set(key,kmeans(list.flatMap(c=>c.px),S.palK))}
+  return palMemo.get(key);
+}
+const palForSlide=s=>palette(S.palScope==='slide'?s:null);
+
+// ================= text helpers =================
+function isEmpty(s){return s.kind==='strips'&&s.cells.slice(0,s.n).every(c=>!c)&&!s.texts.length}
+const pad2=n=>String(n).padStart(2,'0');
+function numOf(i){const live=slides.map((_,j)=>j).filter(j=>!isEmpty(slides[j]));const pos=live.indexOf(i);return {n:pos>=0?pos+1:live.filter(j=>j<i).length+1,total:Math.max(live.length,1)}}
+function fit(x,t,max){if(x.measureText(t).width<=max)return t;while(t.length>1&&x.measureText(t+'…').width>max)t=t.slice(0,-1);return t+'…'}
+const tokens=(t,i)=>{const nm=numOf(i);return t.replace(/\{n\}/g,pad2(nm.n)).replace(/\{total\}/g,pad2(nm.total)).replace(/\{title\}/g,S.title||'Title').replace(/\{subtitle\}/g,S.subtitle||'Subtitle')};
+const fontOf=L=>{const p=PRESETS[L.preset];return `${p.it?'italic ':''}${p.wt} ${p.size*L.scale}px ${FONTS[p.fam]}`};
+function wrapText(x,text,maxW){
+  const out=[];
+  for(const para of String(text).split('\n')){
+    let line='';
+    for(const w of para.split(/\s+/).filter(Boolean)){const t=line?line+' '+w:w;if(x.measureText(t).width>maxW&&line){out.push(line);line=w}else line=t}
+    out.push(line);
+  }
+  return out;
+}
+function layerBox(x,s,L,i){
+  const p=PRESETS[L.preset],sz=p.size*L.scale;
+  x.font=fontOf(L);
+  const lines=tokens(L.text,i).split('\n');
+  const tw=Math.max(1,...lines.map(l=>x.measureText(l).width)),th=lines.length*sz*1.12;
+  const rs=rects(s),tgt=(L.strip>=0&&rs[L.strip])||{x:0,y:0,w:W,h:H};
+  const pad=Math.max(28,sz*0.45),bw=p.vert?th:tw,bh=p.vert?tw:th,row=L.pos[0],col=L.pos[1];
+  const bx=col==='l'?tgt.x+pad:col==='r'?tgt.x+tgt.w-pad-bw:tgt.x+(tgt.w-bw)/2;
+  const by=row==='t'?tgt.y+pad:row==='b'?tgt.y+tgt.h-pad-bh:tgt.y+(tgt.h-bh)/2;
+  const align=p.vert?(row==='t'?'r':row==='b'?'l':'c'):col;
+  return {x:bx+L.dx,y:by+L.dy,w:bw,h:bh,lines,sz,vert:p.vert,align};
+}
+function drawLayer(x,s,L,i){
+  const b=layerBox(x,s,L,i);
+  x.save();x.font=fontOf(L);x.fillStyle=L.color;x.textBaseline='top';
+  if(L.shadow){x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=b.sz*0.3;x.shadowOffsetY=b.sz*0.04}
+  if(b.vert){x.translate(b.x,b.y+b.h);x.rotate(-Math.PI/2)}else x.translate(b.x,b.y);
+  const width=b.vert?b.h:b.w;
+  x.textAlign=b.align==='l'?'left':b.align==='r'?'right':'center';
+  const ax=b.align==='l'?0:b.align==='r'?width:width/2;
+  b.lines.forEach((l,j)=>x.fillText(l,ax,j*b.sz*1.12+b.sz*0.04));
+  x.restore();return b;
+}
+
+// ================= rendering =================
+function drawStripExif(x,s){
+  if(s.stripExif==='off')return;
+  rects(s).forEach((r,i)=>{
+    const c=s.cells[i];if(!c)return;
+    const t=[c.exif.camera,c.exif.focal,c.exif.aperture,c.exif.shutter,c.exif.iso,c.exif.film].filter(Boolean).join('  ');if(!t)return;
+    x.save();x.font=`400 19px ${FONTS.mono}`;x.fillStyle='#fff';x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=6;
+    const pad=24,pos=s.stripExif;x.textBaseline=pos[0]==='t'?'top':'bottom';x.textAlign=pos[1]==='l'?'left':'right';
+    x.fillText(t,pos[1]==='l'?r.x+pad:r.x+r.w-pad,pos[0]==='t'?r.y+pad:r.y+r.h-pad);x.restore();
+  });
+}
+function drawBand(x,s,i){
+  if(!(s.band>0))return;
+  const r=bandRect(s),ink=inkOn(S.color),mute=muteOn(S.color),padX=S.margin>=24?0:36,padY=Math.min(18,r.h*0.08),nm=numOf(i);
+  const build=f=>{
+    const L=[],R=[];
+    if(s.show.num)R.push({kind:'t',t:`${pad2(nm.n)} / ${pad2(nm.total)}`,font:`500 ${f*1.1}px ${FONTS.garamond}`,c:ink,h:f*1.3});
+    if(s.show.exif){const c=s.cells[s.exifFrom]||s.cells.slice(0,s.n).find(Boolean);exifLines(c?.exif).forEach(t=>R.push({kind:'t',t,font:`400 ${f*0.78}px ${FONTS.mono}`,c:ink,h:f*1.25}))}
+    if(s.show.palette){const p=palForSlide(s);if(p.length)R.push({kind:'p',p,h:f*1.6})}
+    let rightW=0;
+    if(R.length){
+      rightW=Math.min(r.w*0.46-padX,Math.max(...R.map(o=>{if(o.kind==='p')return o.p.length*f*1.5;x.font=o.font;return x.measureText(o.t).width})));
+      R.forEach(o=>{if(o.kind==='t'){x.font=o.font;o.t=fit(x,o.t,rightW)}});
+    }
+    const leftW=r.w-2*padX-(R.length?rightW+40:0);
+    if(s.show.title&&S.title){x.font=`400 ${f*1.5}px ${FONTS.serif}`;wrapText(x,S.title,leftW).forEach(t=>L.push({kind:'t',t:fit(x,t,leftW),font:x.font,c:ink,h:f*1.75}))}
+    if(s.show.credits){
+      const cr=S.credits.filter(c=>c.name.trim());
+      if(cr.length){
+        const fr=`400 ${f*0.95}px ${FONTS.garamond}`,fn=`500 ${f*1.05}px ${FONTS.garamond}`,gap=f*1.4;
+        let line=[],lw=0;const lines=[];
+        for(const c of cr){
+          x.font=fr;const role=fit(x,c.role.trim(),leftW*0.4),a=x.measureText(role+'  ').width;
+          x.font=fn;const name=fit(x,c.name.trim(),Math.max(20,leftW-a)),b=x.measureText(name).width,w=a+b;
+          if(line.length&&lw+gap+w>leftW){lines.push(line);line=[];lw=0}
+          line.push({role,name,a,b});lw+=(line.length>1?gap:0)+w;
+        }
+        lines.push(line);
+        lines.forEach(l=>L.push({kind:'c',l,fr,fn,gap,h:f*1.55}));
+      }
+    }
+    return {L,R,f};
+  };
+  const tall=a=>a.reduce((t,o)=>t+o.h,0);
+  let f=Math.max(14,Math.min(28,r.h*0.16)),lay=build(f);
+  while(f>9&&Math.max(tall(lay.L),tall(lay.R))>r.h-2*padY){f-=1;lay=build(f)}
+  const drawCol=(items,align)=>{
+    let y=r.y+(r.h-tall(items))/2;
+    for(const o of items){
+      const cy=y+o.h/2;
+      if(o.kind==='t'){x.font=o.font;x.fillStyle=o.c;x.textBaseline='middle';x.textAlign=align;x.fillText(o.t,align==='left'?r.x+padX:r.x+r.w-padX,cy)}
+      else if(o.kind==='p'){const sz=f*1.1,g=f*0.4,tw=o.p.length*sz+(o.p.length-1)*g;let px=align==='left'?r.x+padX:r.x+r.w-padX-tw;
+        o.p.forEach(c=>{swatch(x,c,px,cy-sz/2,sz);px+=sz+g})}
+      else{let px=r.x+padX;x.textBaseline='middle';x.textAlign='left';
+        o.l.forEach((c,j)=>{if(j)px+=o.gap;x.font=o.fr;x.fillStyle=mute;x.fillText(c.role+'  ',px,cy);px+=c.a;x.font=o.fn;x.fillStyle=ink;x.fillText(c.name,px,cy);px+=c.b})}
+      y+=o.h;
+    }
+  };
+  x.save();x.beginPath();x.rect(r.x,r.y,r.w,r.h);x.clip();drawCol(lay.L,'left');drawCol(lay.R,'right');x.restore();
+}
+function drawCredit(x){
+  const ink=inkOn(S.color),mute=muteOn(S.color),M=96,w=W-2*M;
+  const cells=slides.filter(s=>s.kind==='strips').flatMap(s=>s.cells.slice(0,s.n).filter(Boolean));
+  const uniq=a=>[...new Set(a.filter(Boolean))];
+  const gear=[...uniq(cells.map(c=>c.exif.camera)),...uniq(cells.map(c=>c.exif.lens)),...uniq(cells.map(c=>c.exif.film))];
+  const cr=S.credits.filter(c=>c.name.trim());
+  const pal=palette(null),n=Math.max(pal.length,1),sz=Math.min(140,(w-24*(n-1))/n),palY=pal.length?H-M-sz-44:H-M,limit=palY-36;
+  const lay=(k,draw)=>{
+    let y=M+124*k;
+    const put=(t,px,py)=>{if(draw)x.fillText(t,px,py)};
+    x.font=`400 ${100*k}px ${FONTS.serif}`;x.fillStyle=ink;
+    wrapText(x,S.title||'Untitled',w).forEach(l=>{put(fit(x,l,w),M,y);y+=108*k});
+    if(S.subtitle){x.font=`italic 400 ${44*k}px ${FONTS.garamond}`;x.fillStyle=mute;wrapText(x,S.subtitle,w).forEach(l=>{put(fit(x,l,w),M,y);y+=52*k})}
+    y+=24*k;if(draw){x.fillStyle=mute;x.fillRect(M,y,w,2)}y+=86*k;
+    const rc=290*k;
+    for(const c of cr){
+      x.font=`400 ${30*k}px ${FONTS.garamond}`;const rl=wrapText(x,c.role.trim(),rc-24*k);
+      x.font=`500 ${40*k}px ${FONTS.garamond}`;const nl=wrapText(x,c.name.trim(),w-rc);
+      if(draw){
+        x.font=`400 ${30*k}px ${FONTS.garamond}`;x.fillStyle=mute;rl.forEach((l,j)=>x.fillText(fit(x,l,rc-24*k),M,y+j*38*k));
+        x.font=`500 ${40*k}px ${FONTS.garamond}`;x.fillStyle=ink;nl.forEach((l,j)=>x.fillText(fit(x,l,w-rc),M+rc,y+j*48*k));
+      }
+      y+=Math.max((rl.length-1)*38*k,(nl.length-1)*48*k)+66*k;
+    }
+    if(gear.length){
+      y+=20*k;x.font=`italic 400 ${32*k}px ${FONTS.garamond}`;x.fillStyle=mute;put('Shot on',M,y);y+=48*k;
+      x.font=`400 ${24*k}px ${FONTS.mono}`;x.fillStyle=ink;
+      for(const g of gear){put(fit(x,g,w),M,y);y+=38*k}
+      y-=38*k;
+    }
+    return y;
+  };
+  x.save();x.textAlign='left';x.textBaseline='alphabetic';
+  let k=1;for(const t of [1,.92,.85,.78,.7,.62,.55,.48]){k=t;if(lay(k,false)<=limit)break}
+  x.save();x.beginPath();x.rect(0,0,W,limit+12);x.clip();lay(k,true);x.restore();
+  pal.forEach((c,j)=>{const px=M+j*(sz+24);swatch(x,c,px,palY,sz);
+    x.font=`400 18px ${FONTS.mono}`;x.fillStyle=mute;x.fillText(c.toUpperCase(),px,palY+sz+32)});
+  x.restore();
+}
+function render(x,s,k,live,i){
+  x.setTransform(k,0,0,k,0,0);
+  x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+  x.fillStyle=S.color;x.fillRect(0,0,W,H);
+  if(s.kind==='credit')drawCredit(x);
+  else{
+    rects(s).forEach((r,j)=>{
+      const c=s.cells[j];
+      if(c){const p=place(c,r);x.drawImage(c.img,p.sx,p.sy,p.sw,p.sh,r.x,r.y,r.w,r.h)}
+      else if(live!==false){
+        x.fillStyle='rgba(128,128,128,.18)';x.fillRect(r.x,r.y,r.w,r.h);
+        if(live){x.fillStyle='rgba(110,110,110,.9)';x.font='500 30px Inter,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('Click or drop a photo',r.x+r.w/2,r.y+r.h/2)}
+      }
+    });
+    drawStripExif(x,s);
+    drawBand(x,s,i);
+  }
+  const boxes=s.texts.map(L=>drawLayer(x,s,L,i));
+  if(live)liveBoxes=boxes;
+}
+function drawMain(){
+  const s=slide(),dpr=devicePixelRatio||1,k=cv.width/W;
+  render(ctx,s,k,true,cur);
+  const rs=rects(s),lw=2*dpr/k;
+  ctx.save();
+  if(selText!=null&&liveBoxes[selText]){const b=liveBoxes[selText];ctx.setLineDash([8*dpr/k,6*dpr/k]);ctx.strokeStyle='#ff4d2e';ctx.lineWidth=lw;ctx.strokeRect(b.x-6,b.y-6,b.w+12,b.h+12)}
+  else if(sel!=null&&rs[sel]){const r=rs[sel];ctx.strokeStyle='#ff4d2e';ctx.lineWidth=lw*1.5;ctx.strokeRect(r.x+lw,r.y+lw,r.w-2*lw,r.h-2*lw)}
+  ctx.restore();
+  if((hover>=0||dragDiv)&&rs.length){
+    const i=dragDiv?dragDiv.i:hover,r=rs[i];
+    if(r){ctx.fillStyle='#ff4d2e';ctx.fillRect(r.x,r.y+r.h+S.gutter/2-lw,r.w,lw*2)}
+  }
+  if(dragDiv){
+    ctx.font=`600 ${13*dpr/k}px Inter,sans-serif`;ctx.textAlign='right';ctx.textBaseline='top';
+    rs.forEach(r=>{const t=(r.w/r.h).toFixed(2)+':1',pad=8*dpr/k,tw=ctx.measureText(t).width;
+      ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(r.x+r.w-tw-pad*3,r.y+pad,tw+pad*2,18*dpr/k);ctx.fillStyle='#fff';ctx.fillText(t,r.x+r.w-pad*2,r.y+pad*1.4)});
+  }
+}
+let raf=0;
+function drawAll(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;drawMain();drawThumb(cur)})}
+function drawThumb(i){const t=document.querySelector(`.th[data-i="${i}"] canvas`);if(t)render(t.getContext('2d'),slides[i],t.width/W,false,i)}
+function drawThumbs(){slides.forEach((_,i)=>drawThumb(i))}
+
+function size(){
+  const box=$('wrap').getBoundingClientRect(),dpr=devicePixelRatio||1;
+  let h=Math.max(380,Math.min(box.height||innerHeight-200,innerHeight-190)),w=h*3/4;
+  if(w>box.width){w=box.width;h=w*4/3}
+  cv.style.width=w+'px';cv.style.height=h+'px';
+  cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);drawMain();
+}
+const ro=new ResizeObserver(size);ro.observe($('wrap'));
+
+// ================= UI sync =================
+function film(){
+  $('film').innerHTML=slides.map((s,i)=>`<button class="th${i===cur?' on':''}" data-i="${i}" aria-label="Slide ${i+1}"><canvas width="132" height="176"></canvas><span>${i+1}${s.kind==='credit'?' · Credits':''}</span></button>`).join('')+'<button class="addsl" id="addSl" aria-label="Add slide">+</button>';
+  drawThumbs();
+  $('film').querySelector('.th.on')?.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+function showTab(t){tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('show',p.dataset.p===t))}
+function stripOptions(s,withWhole){
+  const o=[];if(withWhole)o.push('<option value="-1">Whole slide</option>');
+  for(let i=0;i<s.n;i++)o.push(`<option value="${i}">Strip ${i+1}</option>`);
+  return o.join('');
+}
+function syncLayout(){
+  const s=slide(),isS=s.kind==='strips';
+  document.querySelectorAll('#seg button').forEach(b=>{b.classList.toggle('on',isS&&+b.dataset.n===s.n);b.disabled=!isS});
+  $('equal').disabled=$('applyAll').disabled=!isS;
+  if(sel!=null&&(!isS||sel>=s.n))sel=null;
+  const c=sel!=null?s.cells[sel]:null;
+  $('selName').textContent=sel==null?(isS?'Click a strip to select it':'Credit slide has no strips'):c?`Strip ${sel+1} · ${c.name}`:`Strip ${sel+1} · empty`;
+  ['zoom','fit','remove'].forEach(id=>$(id).disabled=!c);
+  $('replace').disabled=sel==null;
+  $('up').disabled=sel==null||sel===0;$('down').disabled=sel==null||sel>=s.n-1;
+  $('zoom').value=c?Math.round(c.z*100):100;$('zv').textContent=$('zoom').value+'%';
+  $('gutter').value=S.gutter;$('gv').textContent=S.gutter+' px';
+  $('margin').value=S.margin;$('mv').textContent=S.margin+' px';
+  document.querySelectorAll('#sws .sw').forEach(b=>b.classList.toggle('on',b.dataset.c===S.color));
+  $('custom').value=S.color;
+}
+function syncText(){
+  const s=slide();
+  if(selText!=null&&!s.texts[selText])selText=null;
+  $('layers').innerHTML=s.texts.length?s.texts.map((L,i)=>`<button data-i="${i}" class="${i===selText?'on':''}"><small>${esc(PRESETS[L.preset].label)}</small>${esc(tokens(L.text,cur).replace(/\n/g,' ')||'(empty)')}</button>`).join(''):'<p class="hint" style="margin:0">No text yet. Pick a style above.</p>';
+  const L=selText!=null?s.texts[selText]:null;
+  $('tEdit').style.display=L?'block':'none';
+  if(!L)return;
+  if(document.activeElement!==$('tText'))$('tText').value=L.text;
+  $('tPreset').value=L.preset;
+  $('tStrip').innerHTML=stripOptions(s,true);$('tStrip').value=String(s.kind==='strips'&&L.strip<s.n?L.strip:-1);
+  document.querySelectorAll('#tPos button').forEach(b=>b.classList.toggle('on',b.dataset.p===L.pos));
+  $('tSize').value=Math.round(L.scale*100);$('tsv').textContent=$('tSize').value+'%';
+  document.querySelectorAll('#tCols .sw').forEach(b=>b.classList.toggle('on',b.dataset.c===L.color));
+  $('tCustom').value=L.color;$('tShadow').checked=L.shadow;
+}
+function syncInfo(){
+  const s=slide(),isS=s.kind==='strips';
+  if(document.activeElement!==$('pTitle'))$('pTitle').value=S.title;
+  if(document.activeElement!==$('pSub'))$('pSub').value=S.subtitle;
+  $('bandBox').style.opacity=isS?1:.45;$('bandBox').querySelectorAll('input,select').forEach(e=>e.disabled=!isS);
+  if(isS){
+    $('band').value=s.band;$('bv').textContent=s.band+' px';
+    $('shTitle').checked=s.show.title;$('shCredits').checked=s.show.credits;$('shExif').checked=s.show.exif;$('shPalette').checked=s.show.palette;$('shNum').checked=s.show.num;
+    $('exifFrom').innerHTML=stripOptions(s,false);$('exifFrom').value=String(Math.min(s.exifFrom,s.n-1));
+    $('stripExif').value=s.stripExif;
+  }
+  const c=isS&&sel!=null?s.cells[sel]:null;
+  $('exName').textContent=c?`Strip ${sel+1} · ${c.name}`:'Select a strip with a photo';
+  document.querySelectorAll('#exFields input').forEach(inp=>{inp.disabled=!c;if(document.activeElement!==inp)inp.value=c?c.exif[inp.dataset.k]:''});
+  $('palK').value=S.palK;$('kv').textContent=S.palK;$('palScope').value=S.palScope;
+  const p=palForSlide(s);
+  $('pal').innerHTML=p.length?p.map(h=>`<button data-h="${h}" aria-label="Copy ${h}"><i style="background:${h}"></i>${h.toUpperCase()}</button>`).join(''):'<p class="hint" style="margin:0">Add photos to see the palette.</p>';
+}
+function renderCreds(){
+  $('creds').innerHTML=S.credits.map((c,i)=>`<div class="cred"><input type="text" data-i="${i}" data-k="role" value="${esc(c.role)}" aria-label="Role"><input type="text" data-i="${i}" data-k="name" value="${esc(c.name)}" placeholder="Name" aria-label="Name for ${esc(c.role)}"><button data-del="${i}" aria-label="Remove credit">×</button></div>`).join('');
+}
+function syncExport(){
+  document.querySelectorAll('#res button').forEach(b=>b.classList.toggle('on',+b.dataset.r===S.res));
+  $('sharp').value=S.sharp;$('shv').textContent=S.sharp;
+}
+function syncBar(){
+  $('sn').textContent=cur+1;$('st').textContent=slides.length;
+  $('prev').disabled=cur===0;$('next').disabled=cur===slides.length-1;
+  $('mvL').disabled=cur===0;$('mvR').disabled=cur===slides.length-1;
+  $('del').disabled=slides.length===1;
+}
+function syncUI(){syncLayout();syncText();syncInfo();syncExport();syncBar()}
+function refresh(){syncUI();film();drawMain()}
+function go(i){cur=Math.max(0,Math.min(slides.length-1,i));sel=null;selText=null;refresh()}
+let toastT;
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',3200)}
+
+// static UI built once
+$('presetBtns').innerHTML=Object.entries(PRESETS).map(([k,p])=>`<button data-k="${k}">${p.label}</button>`).join('');
+$('tPreset').innerHTML=Object.entries(PRESETS).map(([k,p])=>`<option value="${k}">${p.label}</option>`).join('');
+$('tPos').innerHTML=POS.map(p=>`<button data-p="${p}" aria-label="Position ${p}">${POSLBL[p]}</button>`).join('');
+$('exFields').innerHTML=EXF.map(([k,l])=>`<label class="fld"><span>${l}</span><input type="text" data-k="${k}"></label>`).join('');
+
+// ================= loading photos =================
+let heicLib=null;
+function loadHeicLib(){
+  return heicLib||(heicLib=new Promise((ok,no)=>{const s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';s.onload=()=>ok(self.heic2any);s.onerror=no;document.head.append(s)}));
+}
+const isHeic=f=>/\.(heic|heif)$/i.test(f.name)||/hei[cf]/i.test(f.type);
+function imgFrom(blob){return new Promise((ok,no)=>{const u=URL.createObjectURL(blob),i=new Image();i.onload=()=>ok(i);i.onerror=()=>{URL.revokeObjectURL(u);no()};i.src=u})}
+async function toCell(f){
+  let img,exif=null;
+  try{exif=parseExif(await f.slice(0,262144).arrayBuffer())}catch{}
+  try{img=await imgFrom(f)}catch{
+    if(!isHeic(f))throw new Error(`Can't read ${f.name}`);
+    toast('Converting HEIC…');
+    try{const h=await loadHeicLib();const b=await h({blob:f,toType:'image/jpeg',quality:.95});img=await imgFrom(Array.isArray(b)?b[0]:b)}
+    catch{throw new Error(`Couldn't convert ${f.name}. Export it as JPEG from Photos first.`)}
+  }
+  return {id:uid++,img,name:f.name,z:1,cx:img.naturalWidth/2,cy:img.naturalHeight/2,exif:fmtExif(exif),px:samplePixels(img)};
+}
+async function addFiles(files,startSlide=cur,startCell=null){
+  files=[...files].filter(f=>f.type.startsWith('image/')||isHeic(f));
+  if(!files.length)return;
+  let si=startSlide,ci=startCell;
+  for(const f of files){
+    let c;try{c=await toCell(f)}catch(e){toast(e.message);continue}
+    if(ci!=null&&slides[si]?.kind==='strips'){slides[si].cells[ci]=c;ci=null;continue}
+    ci=null;let done=false;
+    for(;si<slides.length;si++){const s=slides[si];if(s.kind!=='strips')continue;const k=s.cells.slice(0,s.n).indexOf(null);if(k>=0){s.cells[k]=c;done=true;break}}
+    if(!done){
+      const ns=newSlide(slides.find(s=>s.kind==='strips')?.n||3);ns.cells[0]=c;
+      let at=0;slides.forEach((t,j)=>{if(t.kind==='strips')at=j+1});
+      slides.splice(at,0,ns);si=at;
+    }
+  }
+  refresh();
+}
+$('addPhotos').onclick=()=>$('fileMulti').click();
+$('fileMulti').onchange=e=>{addFiles(e.target.files,slide().kind==='strips'?cur:0);e.target.value=''};
+$('fileOne').onchange=e=>{if(target)addFiles(e.target.files,target.s,target.c);target=null;e.target.value=''};
+function pickFor(ci){target={s:cur,c:ci};$('fileOne').click()}
+
+// ================= pointer on canvas =================
+const toU=e=>{const b=cv.getBoundingClientRect();return {x:(e.clientX-b.left)*W/b.width,y:(e.clientY-b.top)*H/b.height,k:b.width/W}};
+function hitDiv(p){
+  const s=slide();if(s.kind!=='strips')return -1;
+  const rs=rects(s),tol=Math.max(S.gutter/2,12/p.k);
+  for(let i=0;i<s.n-1;i++){const yc=rs[i].y+rs[i].h+S.gutter/2;if(Math.abs(p.y-yc)<=tol)return i}
+  return -1;
+}
+const hitText=p=>{for(let i=liveBoxes.length-1;i>=0;i--){const b=liveBoxes[i];if(p.x>=b.x-8&&p.x<=b.x+b.w+8&&p.y>=b.y-8&&p.y<=b.y+b.h+8)return i}return -1};
+const hitCell=p=>rects(slide()).findIndex(r=>p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h);
+let drag=null;
+cv.addEventListener('pointerdown',e=>{
+  const p=toU(e),d=hitDiv(p);cv.setPointerCapture(e.pointerId);
+  if(d>=0){dragDiv={i:d};return}
+  const t=hitText(p);
+  if(t>=0){const L=slide().texts[t];selText=t;sel=null;if(tab!=='text')showTab('text');syncUI();drawMain();
+    drag={text:L,x:e.clientX,y:e.clientY,dx:L.dx,dy:L.dy,moved:false};return}
+  const i=hitCell(p);
+  selText=null;
+  if(i<0){sel=null;syncUI();drawMain();return}
+  sel=i;syncUI();drawMain();
+  const c=slide().cells[i];
+  drag={i,c,x:e.clientX,y:e.clientY,cx:c?.cx,cy:c?.cy,moved:false};
+});
+cv.addEventListener('pointermove',e=>{
+  const p=toU(e);
+  if(dragDiv){
+    const s=slide(),rs=rects(s),i=dragDiv.i,a=rs[i],b=rs[i+1],avail=availOf(s);
+    let top=p.y-S.gutter/2-a.y;const tot=a.h+b.h,min=avail*.08;
+    for(const r of SNAP){const t=a.w/r;if(Math.abs(top-t)<10){top=t;break}if(Math.abs((tot-top)-t)<10){top=tot-t;break}}
+    top=Math.min(Math.max(top,min),tot-min);
+    s.h[i]=top/avail;s.h[i+1]=(tot-top)/avail;drawAll();return;
+  }
+  if(drag){
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;
+    if(!drag.moved)return;
+    if(drag.text){drag.text.dx=drag.dx+dx/p.k;drag.text.dy=drag.dy+dy/p.k;drawAll();return}
+    if(drag.c){const r=rects(slide())[drag.i],pl=place(drag.c,r);drag.c.cx=drag.cx-dx/p.k/pl.s;drag.c.cy=drag.cy-dy/p.k/pl.s;drawAll()}
+    return;
+  }
+  const h=hitDiv(p);
+  cv.style.cursor=h>=0?'row-resize':hitText(p)>=0?'move':(slide().cells[hitCell(p)]?'grab':'pointer');
+  if(h!==hover){hover=h;drawMain()}
+});
+cv.addEventListener('pointerup',()=>{
+  if(dragDiv){dragDiv=null;drawAll();return}
+  if(drag&&!drag.moved&&!drag.text&&drag.i!=null&&!drag.c)pickFor(drag.i);
+  drag=null;
+});
+cv.addEventListener('pointercancel',()=>{drag=null;dragDiv=null;drawAll()});
+cv.addEventListener('pointerleave',()=>{if(hover>=0&&!dragDiv){hover=-1;drawMain()}});
+cv.addEventListener('dblclick',e=>{
+  const p=toU(e);
+  if(hitText(p)>=0){$('tText').focus();return}
+  const i=hitCell(p),c=slide().cells[i];if(c){c.z=1;c.cx=c.img.naturalWidth/2;c.cy=c.img.naturalHeight/2;syncUI();drawAll()}
+});
+cv.addEventListener('wheel',e=>{
+  const p=toU(e),i=hitCell(p),c=slide().cells[i];if(!c)return;e.preventDefault();
+  const r=rects(slide())[i],a=place(c,r);
+  const ix=a.sx+(p.x-r.x)/a.s,iy=a.sy+(p.y-r.y)/a.s;
+  c.z=Math.min(6,Math.max(1,c.z*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015))));
+  const b=place(c,r);c.cx=ix-(p.x-r.x)/b.s+b.sw/2;c.cy=iy-(p.y-r.y)/b.s+b.sh/2;
+  sel=i;selText=null;syncUI();drawAll();
+},{passive:false});
+
+const wrap=$('wrap');
+wrap.addEventListener('dragover',e=>{e.preventDefault();wrap.classList.add('over')});
+wrap.addEventListener('dragleave',e=>{if(!wrap.contains(e.relatedTarget))wrap.classList.remove('over')});
+wrap.addEventListener('drop',e=>{e.preventDefault();wrap.classList.remove('over');
+  const p=toU(e),i=hitCell(p);addFiles(e.dataTransfer.files,slide().kind==='strips'?cur:0,i>=0?i:null)});
+
+addEventListener('keydown',e=>{
+  if(e.target.matches('input,textarea,select'))return;
+  const s=slide(),m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  const L=selText!=null?s.texts[selText]:null,c=!L&&sel!=null?s.cells[sel]:null;
+  if(m&&L){e.preventDefault();const st=e.shiftKey?20:4;L.dx+=m[0]*st;L.dy+=m[1]*st;drawAll();return}
+  if(m&&c){e.preventDefault();const st=(e.shiftKey?40:6)/place(c,rects(s)[sel]).s;c.cx+=m[0]*st;c.cy+=m[1]*st;drawAll();return}
+  if(m&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){go(cur+m[0]);return}
+  if((e.key==='Backspace'||e.key==='Delete')&&(e.target===document.body||e.target===cv)){
+    if(L){s.texts.splice(selText,1);selText=null;refresh()}
+    else if(c){s.cells[sel]=null;refresh()}
+  }
+});
+
+// ================= sidebar: tabs & layout =================
+$('tabs').onclick=e=>{const t=e.target.dataset.t;if(t)showTab(t)};
+$('seg').onclick=e=>{const n=+e.target.dataset.n,s=slide();if(!n||s.kind!=='strips')return;s.n=n;s.h=Array(n).fill(1/n);s.exifFrom=Math.min(s.exifFrom,n-1);s.texts.forEach(L=>{if(L.strip>=n)L.strip=n-1});refresh()};
+$('equal').onclick=()=>{const s=slide();s.h=Array(s.n).fill(1/s.n);drawAll()};
+$('applyAll').onclick=()=>{const s=slide();slides.forEach(t=>{if(t.kind==='strips'){t.n=s.n;t.h=s.h.slice();t.exifFrom=Math.min(t.exifFrom,s.n-1);t.texts.forEach(L=>{if(L.strip>=s.n)L.strip=s.n-1})}});refresh();toast('Layout applied to all slides')};
+$('zoom').oninput=e=>{const c=slide().cells[sel];if(!c)return;c.z=e.target.value/100;$('zv').textContent=e.target.value+'%';drawAll()};
+$('fit').onclick=()=>{const c=slide().cells[sel];if(c){c.z=1;c.cx=c.img.naturalWidth/2;c.cy=c.img.naturalHeight/2;syncUI();drawAll()}};
+$('replace').onclick=()=>sel!=null&&pickFor(sel);
+$('remove').onclick=()=>{slide().cells[sel]=null;refresh()};
+const swap=d=>{const s=slide(),j=sel+d;[s.cells[sel],s.cells[j]]=[s.cells[j],s.cells[sel]];sel=j;refresh()};
+$('up').onclick=()=>swap(-1);$('down').onclick=()=>swap(1);
+$('gutter').oninput=e=>{S.gutter=+e.target.value;$('gv').textContent=S.gutter+' px';drawThumbs();drawMain()};
+$('margin').oninput=e=>{S.margin=+e.target.value;$('mv').textContent=S.margin+' px';drawThumbs();drawMain()};
+$('sws').onclick=e=>{const c=e.target.dataset?.c;if(!c)return;S.color=c;syncUI();drawThumbs();drawMain()};
+$('custom').oninput=e=>{S.color=e.target.value;syncLayout();drawThumbs();drawMain()};
+
+// ================= sidebar: text =================
+$('presetBtns').onclick=e=>{
+  const k=e.target.dataset.k;if(!k)return;const p=PRESETS[k],s=slide();
+  const strip=s.kind!=='strips'?-1:p.strip==='last'?s.n-1:p.strip;
+  s.texts.push({preset:k,text:p.text,strip,pos:p.pos,scale:1,color:'#ffffff',shadow:p.shadow,dx:0,dy:0});
+  if(s.kind==='credit'||(strip===-1&&(S.margin>=24||!s.cells.some(Boolean))))s.texts[s.texts.length-1].color=inkOn(S.color);
+  selText=s.texts.length-1;sel=null;fontsFor(p.text).then(drawAll);refresh();
+};
+$('layers').onclick=e=>{const b=e.target.closest('button');if(!b)return;selText=+b.dataset.i;sel=null;syncUI();drawMain()};
+const LT=()=>slide().texts[selText];
+$('tText').oninput=e=>{const L=LT();if(!L)return;L.text=e.target.value;fontsFor(L.text).then(drawAll);drawAll();
+  const b=$('layers').children[selText];if(b)b.lastChild.textContent=tokens(L.text,cur).replace(/\n/g,' ')||'(empty)'};
+$('tPreset').onchange=e=>{const L=LT();if(!L)return;L.preset=e.target.value;syncText();drawAll()};
+$('tStrip').onchange=e=>{const L=LT();if(!L)return;L.strip=+e.target.value;L.dx=L.dy=0;drawAll()};
+$('tPos').onclick=e=>{const p=e.target.dataset.p,L=LT();if(!p||!L)return;L.pos=p;L.dx=L.dy=0;syncText();drawAll()};
+$('tSize').oninput=e=>{const L=LT();if(!L)return;L.scale=e.target.value/100;$('tsv').textContent=e.target.value+'%';drawAll()};
+$('tCols').onclick=e=>{const c=e.target.dataset?.c,L=LT();if(!c||!L)return;L.color=c;syncText();drawAll()};
+$('tCustom').oninput=e=>{const L=LT();if(!L)return;L.color=e.target.value;drawAll()};
+$('tShadow').onchange=e=>{const L=LT();if(!L)return;L.shadow=e.target.checked;drawAll()};
+$('tReset').onclick=()=>{const L=LT();if(L){L.dx=L.dy=0;drawAll()}};
+$('tDel').onclick=()=>{slide().texts.splice(selText,1);selText=null;refresh()};
+
+// ================= sidebar: info =================
+$('pTitle').oninput=e=>{S.title=e.target.value;fontsFor(S.title).then(()=>{drawThumbs();drawMain()});drawThumbs();drawMain()};
+$('pSub').oninput=e=>{S.subtitle=e.target.value;fontsFor(S.subtitle).then(()=>{drawThumbs();drawMain()});drawThumbs();drawMain()};
+$('creds').oninput=e=>{const i=e.target.dataset.i,k=e.target.dataset.k;if(i==null)return;S.credits[+i][k]=e.target.value;fontsFor(e.target.value).then(drawThumbs);drawThumbs();drawMain()};
+$('creds').onclick=e=>{const d=e.target.dataset.del;if(d==null)return;S.credits.splice(+d,1);renderCreds();drawThumbs();drawMain()};
+$('addCred').onclick=()=>{S.credits.push({role:'Role',name:''});renderCreds();$('creds').lastChild.querySelector('input').select()};
+$('band').oninput=e=>{const s=slide();s.band=+e.target.value;$('bv').textContent=s.band+' px';drawAll()};
+[['shTitle','title'],['shCredits','credits'],['shExif','exif'],['shPalette','palette'],['shNum','num']].forEach(([id,k])=>$(id).onchange=e=>{const s=slide();s.show[k]=e.target.checked;
+  if(e.target.checked&&!s.band){s.band=150;syncInfo()}drawAll()});
+$('exifFrom').onchange=e=>{slide().exifFrom=+e.target.value;drawAll()};
+$('stripExif').onchange=e=>{slide().stripExif=e.target.value;drawAll()};
+$('exFields').oninput=e=>{const k=e.target.dataset.k,c=slide().cells[sel];if(!k||!c)return;c.exif[k]=e.target.value;drawThumbs();drawMain()};
+$('palK').oninput=e=>{S.palK=+e.target.value;$('kv').textContent=S.palK;syncInfo();drawThumbs();drawMain()};
+$('palScope').onchange=e=>{S.palScope=e.target.value;syncInfo();drawThumbs();drawMain()};
+$('pal').onclick=async e=>{const b=e.target.closest('button');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.h.toUpperCase());toast('Copied '+b.dataset.h.toUpperCase())}catch{toast(b.dataset.h.toUpperCase())}};
+$('addCredit').onclick=()=>{
+  const i=slides.findIndex(s=>s.kind==='credit');
+  if(i>=0){go(i);toast('There is already a credit slide');return}
+  slides.push(newCredit());go(slides.length-1);
+};
+
+// ================= slides =================
+$('film').onclick=e=>{
+  if(e.target.closest('#addSl')){const ref=slides.find(s=>s.kind==='strips');const at=slide().kind==='credit'?cur:cur+1;slides.splice(at,0,newSlide(ref?.n||3));go(at);return}
+  const t=e.target.closest('.th');if(t)go(+t.dataset.i);
+};
+$('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);
+const mv=d=>{const j=cur+d;[slides[cur],slides[j]]=[slides[j],slides[cur]];cur=j;refresh()};
+$('mvL').onclick=()=>mv(-1);$('mvR').onclick=()=>mv(1);
+$('dup').onclick=()=>{const s=slide();if(s.kind==='credit'){toast('There can be only one credit slide');return}slides.splice(cur+1,0,{...JSON.parse(JSON.stringify({...s,cells:[]})),cells:s.cells.map(c=>c&&{...c,exif:{...c.exif}})});go(cur+1)};
+$('del').onclick=()=>{if(slides.length>1){slides.splice(cur,1);go(Math.min(cur,slides.length-1))}};
+
+// ================= export =================
+$('res').onclick=e=>{const r=+e.target.dataset.r;if(r){S.res=r;syncExport()}};
+$('sharp').oninput=e=>{S.sharp=+e.target.value;$('shv').textContent=S.sharp};
+function sharpen(x,w,h,amt,passes){
+  if(amt<=0)return;
+  const id=x.getImageData(0,0,w,h),d=id.data,src=new Uint8ClampedArray(d);
+  const b=new Float32Array(w*h*3),t=new Float32Array(w*h*3);
+  for(let i=0,j=0;i<d.length;i+=4,j+=3){b[j]=d[i];b[j+1]=d[i+1];b[j+2]=d[i+2]}
+  for(let p=0;p<passes;p++){
+    for(let y=0;y<h;y++)for(let x0=0;x0<w;x0++){const o=(y*w+x0)*3,ol=(y*w+Math.max(x0-1,0))*3,or=(y*w+Math.min(x0+1,w-1))*3;
+      for(let c=0;c<3;c++)t[o+c]=(b[ol+c]+2*b[o+c]+b[or+c])/4}
+    for(let y=0;y<h;y++){const u=Math.max(y-1,0)*w,dn=Math.min(y+1,h-1)*w;for(let x0=0;x0<w;x0++){const o=(y*w+x0)*3,ou=(u+x0)*3,od=(dn+x0)*3;
+      for(let c=0;c<3;c++)b[o+c]=(t[ou+c]+2*t[o+c]+t[od+c])/4}}
+  }
+  const a=amt/100*1.6;
+  for(let i=0,j=0;i<d.length;i+=4,j+=3)for(let c=0;c<3;c++){const df=src[i+c]-b[j+c];if(Math.abs(df)>2)d[i+c]=src[i+c]+a*df}
+  x.putImageData(id,0,0);
+}
+async function jpeg(s,i){
+  await fontsFor(s.texts.map(L=>L.text).join('')+S.title+S.subtitle+S.credits.map(c=>c.role+c.name).join(''));
+  return new Promise(ok=>{
+    const r=S.res,c=document.createElement('canvas');c.width=W*r;c.height=H*r;
+    const x=c.getContext('2d',{willReadFrequently:true});render(x,s,r,false,i);
+    x.setTransform(1,0,0,1,0,0);sharpen(x,c.width,c.height,S.sharp,r);
+    c.toBlob(ok,'image/jpeg',.95)});
+}
+const fname=i=>`strip-${pad2(numOf(i).n)}${S.res===2?'-2160':''}.jpg`;
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=~0;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return ~c>>>0};
+function zip(files){
+  const enc=new TextEncoder(),parts=[],cd=[],now=new Date();let off=0;
+  const dt=(now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1),dd=((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate();
+  for(const f of files){
+    const nm=enc.encode(f.name),crc=crc32(f.data),sz=f.data.length;
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);h.setUint16(26,nm.length,true);
+    parts.push(h,nm,f.data);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(12,dt,true);c.setUint16(14,dd,true);c.setUint32(16,crc,true);c.setUint32(20,sz,true);c.setUint32(24,sz,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    cd.push(c,nm);off+=30+nm.length+sz;
+  }
+  const cdSize=cd.reduce((a,p)=>a+p.byteLength,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cdSize,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cd,e],{type:'application/zip'});
+}
+async function save(filename,data){
+  if(!dl)dl=await Promise.race([Promise.resolve(self.claude?.use?.('downloads')),new Promise(r=>setTimeout(()=>r(null),4000))]).catch(()=>null);
+  if(!dl)return false;
+  try{await dl.save({filename,data});toast('Saved '+filename);return true}
+  catch(err){const c=err?.code;
+    if(c==='declined'){toast('Save cancelled');return true}
+    if(c==='rate_limited'){toast('A save is already waiting for confirmation');return true}
+    return false}
+}
+function showOut(blobs){
+  $('outImgs').innerHTML='';blobs.forEach(b=>{const i=new Image();i.src=URL.createObjectURL(b);$('outImgs').append(i)});
+  $('out').style.display='flex';
+}
+$('outClose').onclick=()=>$('out').style.display='none';
+const empty=isEmpty;
+$('expOne').onclick=async()=>{
+  const s=slide();if(empty(s)){toast('This slide is empty');return}
+  const b=await jpeg(s,cur);if(!await save(fname(cur),b))showOut([b]);
+};
+$('expAll').onclick=async()=>{
+  const list=slides.map((s,i)=>({s,i})).filter(o=>!empty(o.s));
+  if(!list.length){toast('Add some photos first');return}
+  toast('Rendering '+list.length+' slides…');
+  const blobs=[];for(const o of list)blobs.push(await jpeg(o.s,o.i));
+  const files=await Promise.all(blobs.map(async(b,j)=>({name:fname(list[j].i),data:new Uint8Array(await b.arrayBuffer())})));
+  const d=new Date(),stamp=`${d.getFullYear()}${pad2(d.getMonth()+1)}${pad2(d.getDate())}`;
+  if(!await save(`carousel-${stamp}.zip`,zip(files)))showOut(blobs);
+};
+
+// ================= desktop app =================
+function appIcon(){
+  const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+  x.fillStyle='#161616';x.beginPath();x.roundRect(0,0,256,256,56);x.fill();
+  x.fillStyle='#f4f2ee';x.fillRect(64,44,128,52);x.fillStyle='#ff4d2e';x.fillRect(64,102,128,52);x.fillStyle='#f4f2ee';x.fillRect(64,160,128,52);
+  return c.toDataURL('image/png');
+}
+Promise.resolve(self.claude?.use?.('desktop')).then(async d=>{
+  if(!d)return;
+  if(d.app?.dock){d.app.dock.setIcon(appIcon()).catch(()=>{});return}
+  const offer=async st=>{
+    const open=st==='installed'&&d.install?.open;
+    if(open||st==='available'){$('install').style.display='block';$('installBtn').textContent=open?'Open desktop app':'Install as app';
+      $('installBtn').onclick=()=>d.install[open?'open':'request']().then(r=>{if(r==='installed')offer('installed')}).catch(()=>{})}
+    else $('install').style.display='none';
+  };
+  offer(await d.install?.state?.());
+}).catch(()=>{});
+
+// ================= start =================
+renderCreds();syncUI();film();size();
+fontsFor().then(()=>{drawThumbs();drawMain()});
+}
+</script>
+</body>
+</html>
