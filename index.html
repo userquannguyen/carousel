@@ -928,9 +928,17 @@ function zip(files){
   e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cdSize,true);e.setUint32(16,off,true);
   return new Blob([...parts,...cd,e],{type:'application/zip'});
 }
+// Plain browser download, for when the page is opened directly. Embedded previews can block it silently, so those get the overlay instead.
+function browserSave(filename,data){
+  if(self!==self.top)return false;
+  const u=URL.createObjectURL(data),a=document.createElement('a');
+  a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),60000);
+  toast('Downloading '+filename);return true;
+}
 async function save(filename,data){
   if(!dl)dl=await Promise.race([Promise.resolve(self.claude?.use?.('downloads')),new Promise(r=>setTimeout(()=>r(null),4000))]).catch(()=>null);
-  if(!dl)return false;
+  if(!dl)return browserSave(filename,data);
   try{await dl.save({filename,data});toast('Saved '+filename);return true}
   catch(err){const c=err?.code;
     if(c==='declined'){toast('Save cancelled');return true}
